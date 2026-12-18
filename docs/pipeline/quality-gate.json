@@ -1,0 +1,9 @@
+{
+  "month": "2024-02-01",
+  "audit_blocked_publish": true,
+  "failed_checks": [
+    "every day of the month has trips: 19 (expected >= 28 days)"
+  ],
+  "mart_trips_before": 2900844,
+  "mart_trips_after": 2900844
+}
