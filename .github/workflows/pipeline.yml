@@ -1,0 +1,35 @@
+name: Pipeline
+
+# The whole platform on real NYC TLC data: Airflow runs the DAGs against
+# ClickHouse and Postgres in docker compose. Evidence: job summary + artifact.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["dags/**", "platform_lite/**", "scripts/**", "bench/**", "docker-compose.yml", "Dockerfile"]
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/pipeline.sh
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Run durations"; echo '```'; cat results/durations.csv 2>/dev/null; echo '```'
+            echo "## Idempotency"; echo '```'; cat results/idempotency.json 2>/dev/null; echo '```'
+            echo "## Incremental"; echo '```'; cat results/ops-changes.txt results/ops-incremental.txt 2>/dev/null; echo '```'
+            echo "## Quality gate"; echo '```'; cat results/quality-gate.json 2>/dev/null; echo '```'
+            echo "## ORDER BY"; cat results/order_by.md 2>/dev/null
+            echo; cat results/report.md 2>/dev/null
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        run: docker compose logs --tail=100; tail -n 80 results/*.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pipeline
+          path: results/
