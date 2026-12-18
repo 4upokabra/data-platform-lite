@@ -1,5 +1,6 @@
 from platform_lite.clickhouse import SQL, model_sql, split_statements
-from platform_lite.models import MARTS
+
+MARTS = {"daily_zone": "mart_daily_zone", "hourly_demand": "mart_hourly_demand"}
 
 
 def test_ddl_splits_into_statements():
