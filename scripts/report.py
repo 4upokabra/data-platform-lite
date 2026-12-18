@@ -33,7 +33,7 @@ def main() -> None:
                    round(max(duration_s), 1) AS max_s, sum(rows) AS rows
             FROM meta.task_runs GROUP BY task_id ORDER BY task_id""",
         "Quality checks": """
-            SELECT table_name, check_name, countIf(passed) AS passed, countIf(NOT passed) AS failed,
+            SELECT table_name, check_name, countIf(passed) AS passed_runs, countIf(NOT passed) AS failed_runs,
                    anyLast(observed) AS last_observed
             FROM meta.quality_results GROUP BY table_name, check_name ORDER BY table_name, check_name""",
         "Busiest pickup zones, January 2024": """
