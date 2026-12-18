@@ -1,0 +1,9 @@
+   ┌─location_id─┬─zone──────────────────────────┬─service_zone─┬─────────────────updated_at─┐
+1. │          18 │ Bedford Park                  │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+2. │          20 │ Belmont                       │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+3. │          52 │ Cobble Hill                   │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+4. │         106 │ Gowanus                       │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+5. │         146 │ Long Island City/Queens Plaza │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+6. │         181 │ Park Slope                    │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+7. │         258 │ Woodhaven                     │ Yellow Zone  │ 2026-12-18 03:54:58.555343 │
+   └─────────────┴───────────────────────────────┴──────────────┴────────────────────────────┘
