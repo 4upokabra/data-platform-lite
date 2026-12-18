@@ -17,7 +17,7 @@ def test_no_import_errors(dagbag):
 
 
 def test_taxi_trips_order(dagbag):
-    dag = dagbag.get_dag("taxi_trips")
+    dag = dagbag.dags["taxi_trips"]  # get_dag() would query the metadata DB
     order = [t.task_id for t in dag.topological_sort()]
     assert order == ["extract", "load_raw", "stage", "audit_staging", "publish_marts"]
     assert not dag.catchup
@@ -25,6 +25,6 @@ def test_taxi_trips_order(dagbag):
 
 
 def test_ops_incremental(dagbag):
-    dag = dagbag.get_dag("ops_incremental")
+    dag = dagbag.dags["ops_incremental"]
     assert dag.schedule_interval == "*/15 * * * *"
     assert [t.task_id for t in dag.topological_sort()] == ["sync", "audit"]
