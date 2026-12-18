@@ -1,0 +1,29 @@
+# Data contract of stg.trips for one month. Errors stop the pipeline before
+# the marts are touched; warnings are recorded and reported, nothing more.
+table: stg.trips
+where: source_month = {month:Date}
+checks:
+  - name: enough rows for a month
+    row_count: {min: 100000}
+  - name: schema
+    schema:
+      trip_key: UInt64
+      pickup_at: DateTime
+      dropoff_at: DateTime
+      pu_location_id: UInt16
+      total_amount: Decimal(10, 2)
+  - name: trip_key is unique
+    unique: [trip_key]
+  - name: required fields are filled
+    not_null: [pickup_at, dropoff_at, pu_location_id]
+  - name: distance 0-200 miles
+    range: {column: trip_distance, min: 0, max: 200}
+  - name: amounts are not negative
+    range: {column: total_amount, min: 0}
+  - name: payment type is a known code
+    accepted_values: {column: payment_type, values: [0, 1, 2, 3, 4, 5, 6]}
+  - name: every day of the month has trips
+    coverage_days: {column: pickup_date, min_days: 28}
+  - name: pickup zone exists in the zone directory
+    referential: {column: pu_location_id, ref: "SELECT location_id FROM raw.zones FINAL"}
+    severity: warn   # TLC uses 264/265 for "unknown"; they may be missing from the directory
