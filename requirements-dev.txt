@@ -1,0 +1,11 @@
+clickhouse-connect==0.8.11
+pyarrow==17.0.0
+pyyaml==6.0.2
+requests==2.32.3
+psycopg2-binary==2.9.10
+pytest==8.3.4
+ruff==0.8.6
+mypy==1.14.1
+types-PyYAML==6.0.12.20241230
+types-requests==2.32.0.20241016
+types-psycopg2==2.9.21.20241019
