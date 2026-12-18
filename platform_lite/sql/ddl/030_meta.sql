@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS meta.watermarks
 (
     source     String,
-    value      DateTime64(3, 'UTC'),
+    value      DateTime64(6, 'UTC'),  -- must not be coarser than the source column
     updated_at DateTime DEFAULT now()
 )
 ENGINE = ReplacingMergeTree(updated_at)

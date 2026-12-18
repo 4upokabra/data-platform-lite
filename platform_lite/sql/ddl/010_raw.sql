@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS raw.zones
     borough      LowCardinality(String),
     zone         String,
     service_zone LowCardinality(String),
-    updated_at   DateTime64(3, 'UTC'),
+    updated_at   DateTime64(6, 'UTC'),  -- microseconds, like Postgres timestamptz
     loaded_at    DateTime DEFAULT now()
 )
 ENGINE = ReplacingMergeTree(updated_at)
