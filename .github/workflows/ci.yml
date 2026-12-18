@@ -23,3 +23,12 @@ jobs:
       - run: ruff format --check .
       - run: mypy platform_lite
       - run: pytest -q
+
+  image:
+    # The Airflow image with our code; DAG integrity tests run inside it.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose config --quiet
+      - run: docker build -t data-platform-lite:ci .
+      - run: docker run --rm --entrypoint python data-platform-lite:ci -m pytest -q tests
