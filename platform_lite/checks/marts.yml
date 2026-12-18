@@ -1,0 +1,31 @@
+# Audits of a mart month built in the __staging twin, before it is published.
+daily_zone:
+  table: marts.daily_zone__staging
+  where: source_month = {month:Date}
+  checks:
+    - name: not empty
+      row_count: {min: 1000}
+    - name: one row per day and zone
+      unique: [day, zone_id]
+    - name: trips add up to staging
+      equal:
+        left: "SELECT sum(trips) FROM marts.daily_zone__staging WHERE source_month = {month:Date}"
+        right: "SELECT count() FROM stg.trips WHERE source_month = {month:Date}"
+    - name: revenue not negative
+      range: {column: revenue, min: 0}
+    - name: tip share is a share
+      range: {column: tip_share, min: 0, max: 5}
+      severity: warn
+
+hourly_demand:
+  table: marts.hourly_demand__staging
+  where: source_month = {month:Date}
+  checks:
+    - name: one row per borough, weekday and hour
+      unique: [borough, weekday, hour]
+    - name: trips add up to staging
+      equal:
+        left: "SELECT sum(trips) FROM marts.hourly_demand__staging WHERE source_month = {month:Date}"
+        right: "SELECT count() FROM stg.trips WHERE source_month = {month:Date}"
+    - name: hours are 0-23
+      range: {column: hour, min: 0, max: 23}
