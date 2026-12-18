@@ -1,0 +1,104 @@
+x-airflow: &airflow
+  build: .
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: LocalExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db/airflow
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__WEBSERVER__SECRET_KEY: ${AIRFLOW_SECRET_KEY:-local-dev-secret}
+    CH_HOST: clickhouse
+    CH_USER: ${CH_USER:-etl}
+    CH_PASSWORD: ${CH_PASSWORD:-etl}
+    OPS_DSN: postgresql://ops:${OPS_PASSWORD:-ops}@ops-db:5432/ops
+    DATA_DIR: /opt/airflow/data
+    TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+    TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+  volumes:
+    - ./dags:/opt/airflow/dags
+    - airflow-data:/opt/airflow/data
+  depends_on: &airflow-deps
+    airflow-db: {condition: service_healthy}
+    clickhouse: {condition: service_healthy}
+    ops-db: {condition: service_healthy}
+
+services:
+  airflow-db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: airflow, POSTGRES_PASSWORD: airflow, POSTGRES_DB: airflow}
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "airflow"], interval: 2s, retries: 30}
+
+  # The operational database (source system)
+  ops-db:
+    image: postgres:16-alpine
+    environment: {POSTGRES_USER: ops, POSTGRES_PASSWORD: "${OPS_PASSWORD:-ops}", POSTGRES_DB: ops}
+    ports: ["5433:5432"]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "ops"], interval: 2s, retries: 30}
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8
+    environment:
+      CLICKHOUSE_USER: ${CH_USER:-etl}
+      CLICKHOUSE_PASSWORD: ${CH_PASSWORD:-etl}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports: ["8123:8123", "9000:9000"]
+    ulimits: {nofile: {soft: 262144, hard: 262144}}
+    volumes: [clickhouse-data:/var/lib/clickhouse]
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --user \"$$CLICKHOUSE_USER\" --password \"$$CLICKHOUSE_PASSWORD\" -q 'SELECT 1'"]
+      interval: 2s
+      retries: 60
+
+  airflow-init:
+    <<: *airflow
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        airflow db migrate
+        airflow users create --username admin --password admin --firstname Admin --lastname User \
+          --role Admin --email admin@example.com || true
+    restart: "no"
+
+  ops-seed:
+    <<: *airflow
+    entrypoint: ["python", "/opt/airflow/ops/seed.py"]
+    restart: "no"
+
+  airflow-webserver:
+    <<: *airflow
+    command: webserver
+    ports: ["8081:8080"]   # admin / admin
+    depends_on:
+      <<: *airflow-deps
+      airflow-init: {condition: service_completed_successfully}
+
+  airflow-scheduler:
+    <<: *airflow
+    command: scheduler
+    depends_on:
+      <<: *airflow-deps
+      airflow-init: {condition: service_completed_successfully}
+
+  # One-off commands: docker compose run --rm cli airflow dags test taxi_trips 2024-01-01
+  cli:
+    <<: *airflow
+    entrypoint: []
+    profiles: ["cli"]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    ports: ["3000:3000"]
+    environment:
+      GF_INSTALL_PLUGINS: grafana-clickhouse-datasource 4.5.1
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      CH_USER: ${CH_USER:-etl}
+      CH_PASSWORD: ${CH_PASSWORD:-etl}
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [clickhouse]
+
+volumes:
+  airflow-data:
+  clickhouse-data:
