@@ -42,10 +42,14 @@ ch "SELECT source_month, count() FROM marts.daily_zone GROUP BY source_month ORD
   | tee results/marts-months.txt
 
 echo "== incremental: 7 zones changed in Postgres"
-sleep 25   # let the first load leave the overlap window used below
 $dc run --rm ops-seed --simulate 7 | tee results/ops-changes.txt
-OPS_OVERLAP_SECONDS=20 cli airflow dags test ops_incremental 2026-01-01T00:15:00 > results/ops-2.log
+# Overlap 0 here: the whole seed was one transaction, so every row has the same
+# updated_at as the watermark and any overlap window would re-read all of them.
+OPS_OVERLAP_SECONDS=0 cli airflow dags test ops_incremental 2026-01-01T00:15:00 > results/ops-2.log
 grep -o "zones: [0-9]* rows since [^,]*" results/ops-2.log | tail -1 | tee results/ops-incremental.txt
+ch "SELECT location_id, zone, service_zone, updated_at FROM raw.zones FINAL
+    WHERE updated_at > (SELECT min(updated_at) FROM raw.zones) ORDER BY location_id FORMAT PrettyCompact" \
+  | tee results/zones-changed.txt
 
 echo "== quality gate: February with ten days missing"
 cli python scripts/quality_gate_demo.py 2024-02-01 | tee results/quality-gate.json
